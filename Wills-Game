@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BULLSEYE — Aim Trainer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --accent: #ff3c5f;
+    --accent2: #ff8c42;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --border: rgba(255,255,255,0.08);
+    --green: #39ff8a;
+    --blue: #3cc8ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; width: 100vw; height: 100vh; }
+  .screen.active { display: flex; }
+
+  /* ── HOME SCREEN ── */
+  #screen-home {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,60,95,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,60,95,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridScroll 20s linear infinite;
+  }
+
+  @keyframes gridScroll {
+    from { background-position: 0 0; }
+    to { background-position: 40px 40px; }
+  }
+
+  .home-content {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 0;
+    text-align: center;
+  }
+
+  .logo-dot {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 3px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+    animation: pulse 2s ease-in-out infinite;
+    position: relative;
+  }
+  .logo-dot::before {
+    content: '';
+    position: absolute;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite reverse;
+  }
+  .logo-dot::after {
+    content: '';
+    position: absolute;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,60,95,0.3);
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.08); opacity: 0.8; }
+  }
+
+  .logo-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 10vw, 100px);
+    letter-spacing: 8px;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 4px;
+    margin-bottom: 48px;
+  }
+
+  .btn-primary {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    padding: 18px 56px;
+    cursor: pointer;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    transition: transform 0.1s, background 0.2s;
+  }
+  .btn-primary:hover { background: #ff6080; transform: scale(1.03); }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .btn-secondary {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 12px 32px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
+
+  .home-stats {
+    position: absolute; bottom: 32px;
+    display: flex; gap: 48px;
+  }
+  .home-stat { text-align: center; }
+  .home-stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--accent);
+  }
+  .home-stat-lbl {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* ── GAME SCREEN ── */
+  #screen-game {
+    flex-direction: column;
+    position: relative;
+  }
+
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .hud-block { display: flex; flex-direction: column; align-items: center; }
+  .hud-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+  }
+  .hud-lbl {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .hud-level {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: var(--muted);
+  }
+  .hud-level span { color: var(--text); font-size: 26px; }
+
+  .timer-bar-wrap {
+    flex: 1;
+    max-width: 300px;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    margin: 0 24px;
+    overflow: hidden;
+  }
+  .timer-bar {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.1s linear, background 0.3s;
+    border-radius: 3px;
+  }
+
+  #arena {
+    flex: 1;
+    position: relative;
+    cursor: crosshair;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .target {
+    position: absolute;
+    border-radius: 50%;
+    cursor: crosshair;
+    transform: translate(-50%, -50%);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.05s;
+    pointer-events: all;
+  }
+  .target:hover { transform: translate(-50%, -50%) scale(1.05); }
+
+  .target-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid;
+    opacity: 0.5;
+  }
+  .target-center {
+    border-radius: 50%;
+    background: var(--accent);
+    position: relative;
+    z-index: 2;
+  }
+
+  .target-normal { border: 3px solid var(--accent); background: rgba(255,60,95,0.15); }
+  .target-bonus  { border: 3px solid var(--gold);   background: rgba(255,215,0,0.15); }
+  .target-fast   { border: 3px solid var(--blue);   background: rgba(60,200,255,0.15); }
+
+  .target-normal .target-center { background: var(--accent); }
+  .target-bonus  .target-center { background: var(--gold); }
+  .target-fast   .target-center { background: var(--blue); }
+
+  .miss-flash {
+    position: absolute; inset: 0;
+    background: rgba(255,60,95,0.12);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .miss-flash.show { opacity: 1; }
+
+  .hit-fx {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    animation: hitPop 0.4s ease-out forwards;
+    border: 2px solid var(--accent);
+  }
+
+  @keyframes hitPop {
+    0%   { width: 10px; height: 10px; opacity: 1; }
+    100% { width: 80px; height: 80px; opacity: 0; }
+  }
+
+  .score-pop {
+    position: absolute;
+    pointer-events: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--green);
+    animation: scorePop 0.7s ease-out forwards;
+    transform: translateX(-50%);
+    z-index: 100;
+  }
+
+  @keyframes scorePop {
+    0%   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-60px); }
+  }
+
+  .combo-indicator {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(255,215,0,0.5);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  /* ── LEVEL COMPLETE ── */
+  #screen-levelup {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10,10,15,0.95);
+    gap: 16px;
+  }
+
+  .levelup-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 72px;
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, var(--gold), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: slideIn 0.4s ease-out;
+  }
+
+  @keyframes slideIn {
+    from { transform: translateY(-30px); opacity: 0; }
+    to   { transform: translateY(0);     opacity: 1; }
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 480px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .stat-card-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--text);
+  }
+  .stat-card-lbl {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .stars-row {
+    display: flex; gap: 12px;
+  }
+  .star {
+    font-size: 36px;
+    opacity: 0.2;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .star.earned { opacity: 1; transform: scale(1.2); }
+
+  /* ── LEADERBOARD ── */
+  #screen-leaderboard {
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 24px;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .lb-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 6px;
+    color: var(--text);
+  }
+
+  .lb-tabs {
+    display: flex; gap: 4px;
+  }
+  .lb-tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    padding: 8px 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lb-tab.active { border-color: var(--accent); color: var(--accent); }
+
+  .lb-table {
+    width: 100%;
+    max-width: 600px;
+    border-collapse: collapse;
+  }
+
+  .lb-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lb-table td {
+    padding: 12px 12px;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .lb-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .lb-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    width: 40px;
+  }
+  .lb-rank.gold   { color: var(--gold); }
+  .lb-rank.silver { color: var(--silver); }
+  .lb-rank.bronze { color: var(--bronze); }
+
+  .lb-score {
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+  }
+  .lb-name { font-weight: 500; }
+  .lb-you { color: var(--green); }
+
+  .medal { font-size: 18px; }
+
+  .btn-row { display: flex; gap: 12px; }
+
+  /* ── GAME OVER ── */
+  #screen-gameover {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10,10,15,0.97);
+    gap: 20px;
+  }
+
+  .go-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    letter-spacing: 6px;
+    color: var(--accent);
+  }
+
+  .final-score {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    color: var(--text);
+  }
+
+  .final-score span {
+    color: var(--gold);
+    font-size: 80px;
+  }
+
+  .name-input-wrap {
+    display: flex; gap: 0;
+  }
+
+  .name-input {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-right: none;
+    padding: 12px 20px;
+    outline: none;
+    width: 240px;
+    letter-spacing: 2px;
+  }
+  .name-input:focus { border-color: var(--accent); }
+  .name-input::placeholder { color: var(--muted); }
+
+  .btn-submit {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 3px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 12px 24px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-submit:hover { background: #ff6080; }
+
+  /* ── COUNTDOWN ── */
+  #countdown-overlay {
+    position: fixed; inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10,10,15,0.8);
+    z-index: 200;
+  }
+  #countdown-overlay.active { display: flex; }
+
+  .countdown-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 180px;
+    color: var(--accent);
+    animation: countPop 0.7s ease-in-out;
+  }
+
+  @keyframes countPop {
+    0%   { transform: scale(1.8); opacity: 0; }
+    40%  { transform: scale(1); opacity: 1; }
+    80%  { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.6); opacity: 0; }
+  }
+
+  /* ── TARGET SPAWN ANIM ── */
+  @keyframes targetSpawn {
+    from { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  }
+
+  .target { animation: targetSpawn 0.12s ease-out forwards; }
+
+  /* ── SHRINK TARGET ── */
+  @keyframes shrink {
+    from { transform: translate(-50%, -50%) scale(1); }
+    to   { transform: translate(-50%, -50%) scale(0.3); }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="bg-grid"></div>
+  <div class="home-content">
+    <div class="logo-dot"></div>
+    <h1 class="logo-title">BULLSEYE</h1>
+    <p class="logo-sub">Precision Aim Trainer</p>
+    <button class="btn-primary" onclick="startGame()">PLAY</button>
+    <button class="btn-secondary" onclick="showLeaderboard()">LEADERBOARD</button>
+  </div>
+  <div class="home-stats">
+    <div class="home-stat">
+      <div class="home-stat-val" id="home-best">—</div>
+      <div class="home-stat-lbl">Best Score</div>
+    </div>
+    <div class="home-stat">
+      <div class="home-stat-val" id="home-games">0</div>
+      <div class="home-stat-lbl">Games Played</div>
+    </div>
+    <div class="home-stat">
+      <div class="home-stat-val" id="home-level">1</div>
+      <div class="home-stat-lbl">Highest Level</div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="hud">
+    <div class="hud-block">
+      <div class="hud-val" id="hud-score">0</div>
+      <div class="hud-lbl">Score</div>
+    </div>
+    <div class="hud-block">
+      <div class="hud-val" id="hud-hits" style="color: var(--green)">0</div>
+      <div class="hud-lbl">Hits</div>
+    </div>
+    <div class="hud-level">LVL <span id="hud-level">1</span></div>
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timer-bar"></div>
+    </div>
+    <div class="hud-block">
+      <div class="hud-val" id="hud-accuracy" style="color: var(--accent2)">100%</div>
+      <div class="hud-lbl">Accuracy</div>
+    </div>
+    <div class="hud-block">
+      <div class="hud-val" id="hud-combo" style="color: var(--gold)">x1</div>
+      <div class="hud-lbl">Combo</div>
+    </div>
+  </div>
+  <div id="arena">
+    <div class="miss-flash" id="miss-flash"></div>
+    <div class="combo-indicator" id="combo-indicator"></div>
+  </div>
+</div>
+
+<!-- LEVEL UP -->
+<div id="screen-levelup" class="screen">
+  <div class="levelup-title" id="lu-title">LEVEL CLEAR</div>
+  <div class="stars-row">
+    <div class="star" id="star1">★</div>
+    <div class="star" id="star2">★</div>
+    <div class="star" id="star3">★</div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-card-val" id="lu-hits">0</div>
+      <div class="stat-card-lbl">Targets Hit</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-val" id="lu-accuracy">0%</div>
+      <div class="stat-card-lbl">Accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-val" id="lu-score">0</div>
+      <div class="stat-card-lbl">Level Score</div>
+    </div>
+  </div>
+  <button class="btn-primary" id="lu-btn" onclick="nextLevel()">NEXT LEVEL</button>
+  <button class="btn-secondary" onclick="endGame()">QUIT</button>
+</div>
+
+<!-- GAME OVER -->
+<div id="screen-gameover" class="screen">
+  <div class="go-title">GAME OVER</div>
+  <div class="final-score">SCORE <span id="go-score">0</span></div>
+  <p style="color: var(--muted); font-size: 14px; letter-spacing: 1px;">Enter your name for the leaderboard</p>
+  <div class="name-input-wrap">
+    <input class="name-input" id="player-name" maxlength="16" placeholder="YOUR NAME" />
+    <button class="btn-submit" onclick="submitScore()">SUBMIT</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn-primary" onclick="startGame()">PLAY AGAIN</button>
+    <button class="btn-secondary" onclick="showLeaderboard()">LEADERBOARD</button>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="screen-leaderboard" class="screen">
+  <div class="lb-title">LEADERBOARD</div>
+  <div class="lb-tabs">
+    <button class="lb-tab active" onclick="switchTab('all')" id="tab-all">ALL TIME</button>
+    <button class="lb-tab" onclick="switchTab('level')" id="tab-level">BY LEVEL</button>
+  </div>
+  <table class="lb-table" id="lb-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>PLAYER</th>
+        <th>SCORE</th>
+        <th>LEVEL</th>
+        <th>ACC</th>
+      </tr>
+    </thead>
+    <tbody id="lb-body"></tbody>
+  </table>
+  <div class="btn-row">
+    <button class="btn-primary" onclick="startGame()">PLAY</button>
+    <button class="btn-secondary" onclick="showScreen('home')">HOME</button>
+  </div>
+</div>
+
+<!-- COUNTDOWN OVERLAY -->
+<div id="countdown-overlay">
+  <div class="countdown-num" id="countdown-num">3</div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+//  GAME STATE
+// ──────────────────────────────────────────────
+const LEVELS = [
+  // { targets, timeLimit, targetMin, targetMax, speed, bonus, description }
+  { targets: 8,  time: 15, min: 70, max: 110, speed: 0,    bonus: 0, label: "Warm Up" },
+  { targets: 10, time: 18, min: 60, max: 95,  speed: 0,    bonus: 1, label: "Getting Hot" },
+  { targets: 12, time: 18, min: 50, max: 85,  speed: 1500, bonus: 1, label: "Moving Targets" },
+  { targets: 14, time: 18, min: 45, max: 75,  speed: 1200, bonus: 2, label: "Speed Drill" },
+  { targets: 16, time: 20, min: 38, max: 65,  speed: 1000, bonus: 2, label: "Shrinking" },
+  { targets: 18, time: 20, min: 32, max: 58,  speed: 900,  bonus: 3, label: "Precision" },
+  { targets: 20, time: 22, min: 28, max: 50,  speed: 800,  bonus: 3, label: "Expert" },
+  { targets: 24, time: 22, min: 24, max: 44,  speed: 700,  bonus: 4, label: "Master" },
+  { targets: 28, time: 25, min: 20, max: 38,  speed: 600,  bonus: 4, label: "Legend" },
+  { targets: 30, time: 25, min: 16, max: 32,  speed: 500,  bonus: 5, label: "Godlike" },
+];
+
+let state = {};
+let leaderboard = [];
+let currentTab = 'all';
+let lastPlayerName = 'PLAYER';
+
+const storage = window.storage;
+
+// ──────────────────────────────────────────────
+//  SCREEN MANAGEMENT
+// ──────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+// ──────────────────────────────────────────────
+//  GAME INIT
+// ──────────────────────────────────────────────
+function startGame() {
+  state = {
+    level: 0,
+    score: 0,
+    totalHits: 0,
+    totalMisses: 0,
+    levelHits: 0,
+    levelMisses: 0,
+    combo: 1,
+    maxCombo: 1,
+    active: false,
+    targets: [],
+    timerId: null,
+    timeLeft: 0,
+    targetsSpawned: 0,
+    targetsNeeded: 0,
+  };
+  startCountdown(() => startLevel(0));
+}
+
+function startCountdown(cb) {
+  const overlay = document.getElementById('countdown-overlay');
+  const num = document.getElementById('countdown-num');
+  overlay.classList.add('active');
+  showScreen('game');
+  let n = 3;
+  num.textContent = n;
+
+  const tick = () => {
+    n--;
+    if (n === 0) {
+      num.textContent = 'GO!';
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        cb();
+      }, 700);
+    } else {
+      num.textContent = n;
+      setTimeout(tick, 700);
+    }
+  };
+  setTimeout(tick, 700);
+}
+
+function startLevel(lvlIdx) {
+  const lvl = LEVELS[lvlIdx];
+  state.level = lvlIdx;
+  state.levelHits = 0;
+  state.levelMisses = 0;
+  state.targetsSpawned = 0;
+  state.targetsNeeded = lvl.targets;
+  state.active = true;
+  state.timeLeft = lvl.time;
+
+  clearArena();
+  updateHUD();
+
+  // start timer
+  clearInterval(state.timerId);
+  state.timerId = setInterval(tickTimer, 100);
+
+  // spawn first target
+  spawnTarget();
+}
+
+// ──────────────────────────────────────────────
+//  TIMER
+// ──────────────────────────────────────────────
+function tickTimer() {
+  if (!state.active) return;
+  state.timeLeft -= 0.1;
+  const lvl = LEVELS[state.level];
+  const pct = Math.max(0, state.timeLeft / lvl.time * 100);
+  const bar = document.getElementById('timer-bar');
+  bar.style.width = pct + '%';
+  bar.style.background = pct < 25 ? 'var(--accent)' : pct < 50 ? 'var(--accent2)' : 'var(--green)';
+
+  if (state.timeLeft <= 0) {
+    state.active = false;
+    clearInterval(state.timerId);
+    gameOver();
+  }
+}
+
+// ──────────────────────────────────────────────
+//  TARGET SPAWNING
+// ──────────────────────────────────────────────
+function spawnTarget() {
+  if (!state.active) return;
+  if (state.targetsSpawned >= state.targetsNeeded) return;
+
+  const arena = document.getElementById('arena');
+  const lvl = LEVELS[state.level];
+  const bounds = arena.getBoundingClientRect();
+
+  const size = Math.floor(Math.random() * (lvl.max - lvl.min) + lvl.min);
+  const pad = size / 2 + 10;
+  const x = Math.random() * (bounds.width - pad * 2) + pad;
+  const y = Math.random() * (bounds.height - pad * 2) + pad;
+
+  // pick type
+  const roll = Math.random();
+  const type = roll < 0.1 ? 'bonus' : roll < 0.25 ? 'fast' : 'normal';
+
+  const el = document.createElement('div');
+  el.className = `target target-${type}`;
+  el.style.left = x + 'px';
+  el.style.top  = y + 'px';
+  el.style.width  = size + 'px';
+  el.style.height = size + 'px';
+
+  // inner ring + center
+  const center = document.createElement('div');
+  center.className = 'target-center';
+  const cSize = Math.max(10, size * 0.28);
+  center.style.width  = cSize + 'px';
+  center.style.height = cSize + 'px';
+  el.appendChild(center);
+
+  const ring = document.createElement('div');
+  ring.className = 'target-ring';
+  ring.style.width  = (size * 0.65) + 'px';
+  ring.style.height = (size * 0.65) + 'px';
+  ring.style.top  = ((size - size * 0.65) / 2) + 'px';
+  ring.style.left = ((size - size * 0.65) / 2) + 'px';
+  ring.style.borderColor = type === 'bonus' ? 'var(--gold)' : type === 'fast' ? 'var(--blue)' : 'var(--accent)';
+  el.appendChild(ring);
+
+  const id = 'target-' + Date.now() + Math.random();
+  el.dataset.id = id;
+  el.dataset.type = type;
+  el.dataset.spawned = Date.now();
+
+  el.addEventListener('click', (e) => { e.stopPropagation(); hitTarget(el); });
+
+  arena.appendChild(el);
+  state.targets.push({ el, id, type });
+  state.targetsSpawned++;
+
+  // auto-shrink / disappear (fast targets disappear faster)
+  const lifetime = type === 'fast' ? 1200 : type === 'bonus' ? 2500 : 2000;
+  el.dataset.lifetime = lifetime;
+  el.dataset.killAt = Date.now() + lifetime;
+
+  const shrinkTimer = setTimeout(() => {
+    if (el.parentNode) {
+      missTarget(el);
+    }
+  }, lifetime);
+  el.dataset.shrinkTimer = shrinkTimer;
+}
+
+function hitTarget(el) {
+  if (!state.active) return;
+  clearTimeout(parseInt(el.dataset.shrinkTimer));
+  el.remove();
+
+  const type = el.dataset.type;
+  const now = Date.now();
+  const spawned = parseInt(el.dataset.spawned);
+  const lifetime = parseInt(el.dataset.lifetime);
+  const elapsed = now - spawned;
+  const speedBonus = Math.max(0, 1 - elapsed / lifetime);
+
+  const lvl = LEVELS[state.level];
+  const basePoints = type === 'bonus' ? 150 : type === 'fast' ? 100 : 50;
+  const comboBonus = state.combo;
+  const pts = Math.round(basePoints * comboBonus * (1 + speedBonus * 0.5));
+
+  state.score += pts;
+  state.totalHits++;
+  state.levelHits++;
+  state.combo = Math.min(state.combo + 1, 8);
+  state.maxCombo = Math.max(state.maxCombo, state.combo);
+
+  // FX
+  const rect = el.getBoundingClientRect();
+  const arenaRect = document.getElementById('arena').getBoundingClientRect();
+  const cx = rect.left - arenaRect.left + rect.width / 2;
+  const cy = rect.top  - arenaRect.top  + rect.height / 2;
+
+  spawnHitFX(cx, cy, type);
+  spawnScorePop(cx, cy, '+' + pts);
+
+  updateComboUI();
+  updateHUD();
+  checkLevelDone();
+
+  // add time for hits
+  state.timeLeft = Math.min(state.timeLeft + (type === 'bonus' ? 2 : 0.8), LEVELS[state.level].time);
+
+  // spawn next
+  setTimeout(spawnTarget, 120);
+}
+
+function missTarget(el) {
+  if (!el.parentNode) return;
+  el.remove();
+
+  state.totalMisses++;
+  state.levelMisses++;
+  state.combo = 1;
+  state.timeLeft = Math.max(0, state.timeLeft - 0.5);
+
+  updateComboUI();
+  updateHUD();
+  checkLevelDone();
+  setTimeout(spawnTarget, 150);
+}
+
+function arenaClick(e) {
+  if (!state.active) return;
+  if (e.target.id === 'arena' || e.target.id === 'miss-flash' || e.target.id === 'combo-indicator') {
+    // miss click
+    state.totalMisses++;
+    state.levelMisses++;
+    state.combo = 1;
+    updateComboUI();
+    updateHUD();
+    flashMiss();
+  }
+}
+
+function flashMiss() {
+  const f = document.getElementById('miss-flash');
+  f.classList.add('show');
+  setTimeout(() => f.classList.remove('show'), 150);
+}
+
+document.getElementById('arena').addEventListener('click', arenaClick);
+
+// ──────────────────────────────────────────────
+//  VFX
+// ──────────────────────────────────────────────
+function spawnHitFX(x, y, type) {
+  const arena = document.getElementById('arena');
+  const fx = document.createElement('div');
+  fx.className = 'hit-fx';
+  fx.style.left = x + 'px';
+  fx.style.top  = y + 'px';
+  fx.style.borderColor = type === 'bonus' ? 'var(--gold)' : type === 'fast' ? 'var(--blue)' : 'var(--accent)';
+  arena.appendChild(fx);
+  setTimeout(() => fx.remove(), 400);
+}
+
+function spawnScorePop(x, y, text) {
+  const arena = document.getElementById('arena');
+  const pop = document.createElement('div');
+  pop.className = 'score-pop';
+  pop.textContent = text;
+  pop.style.left = x + 'px';
+  pop.style.top  = y + 'px';
+  arena.appendChild(pop);
+  setTimeout(() => pop.remove(), 700);
+}
+
+// ──────────────────────────────────────────────
+//  HUD
+// ──────────────────────────────────────────────
+function updateHUD() {
+  document.getElementById('hud-score').textContent = state.score.toLocaleString();
+  document.getElementById('hud-hits').textContent  = state.totalHits;
+  document.getElementById('hud-level').textContent  = state.level + 1;
+  const total = state.totalHits + state.totalMisses;
+  const acc = total === 0 ? 100 : Math.round(state.totalHits / total * 100);
+  document.getElementById('hud-accuracy').textContent = acc + '%';
+  document.getElementById('hud-combo').textContent = 'x' + state.combo;
+}
+
+function updateComboUI() {
+  const el = document.getElementById('combo-indicator');
+  if (state.combo >= 3) {
+    el.textContent = 'x' + state.combo + ' COMBO!';
+    el.style.opacity = '1';
+    el.style.fontSize = Math.min(32 + (state.combo - 3) * 6, 72) + 'px';
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.style.opacity = '0'; }, 1200);
+  } else {
+    el.style.opacity = '0';
+  }
+}
+
+// ──────────────────────────────────────────────
+//  LEVEL PROGRESSION
+// ──────────────────────────────────────────────
+function checkLevelDone() {
+  if (!state.active) return;
+  if (state.targetsSpawned >= state.targetsNeeded &&
+      document.querySelectorAll('.target').length === 0) {
+    // no more targets and none on screen = level cleared
+    levelComplete();
+  }
+}
+
+function levelComplete() {
+  state.active = false;
+  clearInterval(state.timerId);
+
+  const lvlIdx = state.level;
+  const hits = state.levelHits;
+  const misses = state.levelMisses;
+  const total = hits + misses;
+  const acc = total === 0 ? 100 : Math.round(hits / total * 100);
+
+  // stars
+  let stars = 0;
+  if (acc >= 80) stars++;
+  if (acc >= 92) stars++;
+  if (state.combo >= 4) stars++;
+
+  document.getElementById('lu-title').textContent =
+    lvlIdx >= LEVELS.length - 1 ? '★ CHAMPION ★' : 'LEVEL CLEAR';
+  document.getElementById('lu-hits').textContent = hits;
+  document.getElementById('lu-accuracy').textContent = acc + '%';
+  document.getElementById('lu-score').textContent = state.score.toLocaleString();
+
+  ['star1','star2','star3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('earned');
+    if (i < stars) {
+      setTimeout(() => el.classList.add('earned'), 300 + i * 200);
+    }
+  });
+
+  const btn = document.getElementById('lu-btn');
+  if (lvlIdx >= LEVELS.length - 1) {
+    btn.textContent = 'FINISH';
+    btn.onclick = endGame;
+  } else {
+    btn.textContent = 'NEXT LEVEL';
+    btn.onclick = nextLevel;
+  }
+
+  showScreen('levelup');
+}
+
+function nextLevel() {
+  const next = state.level + 1;
+  if (next >= LEVELS.length) { endGame(); return; }
+  startCountdown(() => startLevel(next));
+}
+
+function clearArena() {
+  const arena = document.getElementById('arena');
+  arena.querySelectorAll('.target').forEach(t => {
+    clearTimeout(parseInt(t.dataset.shrinkTimer));
+    t.remove();
+  });
+}
+
+// ──────────────────────────────────────────────
+//  GAME OVER
+// ──────────────────────────────────────────────
+function gameOver() {
+  state.active = false;
+  clearArena();
+  clearInterval(state.timerId);
+
+  document.getElementById('go-score').textContent = state.score.toLocaleString();
+  document.getElementById('player-name').value = lastPlayerName !== 'PLAYER' ? lastPlayerName : '';
+  showScreen('gameover');
+
+  saveLocalStats();
+}
+
+function endGame() {
+  state.active = false;
+  clearArena();
+  clearInterval(state.timerId);
+  gameOver();
+}
+
+// ──────────────────────────────────────────────
+//  LEADERBOARD
+// ──────────────────────────────────────────────
+async function loadLeaderboard() {
+  try {
+    const result = await storage.get('bullseye-lb', true);
+    if (result && result.value) {
+      leaderboard = JSON.parse(result.value);
+    }
+  } catch (e) {
+    leaderboard = [];
+  }
+  if (!Array.isArray(leaderboard)) leaderboard = [];
+}
+
+async function saveLeaderboard() {
+  try {
+    await storage.set('bullseye-lb', JSON.stringify(leaderboard), true);
+  } catch (e) {}
+}
+
+async function submitScore() {
+  const nameEl = document.getElementById('player-name');
+  const name = nameEl.value.trim().toUpperCase() || 'ANON';
+  lastPlayerName = name;
+
+  const total = state.totalHits + state.totalMisses;
+  const acc = total === 0 ? 100 : Math.round(state.totalHits / total * 100);
+
+  await loadLeaderboard();
+  leaderboard.push({
+    name,
+    score: state.score,
+    level: state.level + 1,
+    accuracy: acc,
+    combo: state.maxCombo,
+    date: Date.now(),
+  });
+  leaderboard.sort((a, b) => b.score - a.score);
+  if (leaderboard.length > 50) leaderboard = leaderboard.slice(0, 50);
+  await saveLeaderboard();
+  showLeaderboard(name);
+}
+
+async function showLeaderboard(highlightName) {
+  await loadLeaderboard();
+  renderLeaderboard(highlightName);
+  showScreen('leaderboard');
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  renderLeaderboard();
+}
+
+function renderLeaderboard(highlightName) {
+  let data = [...leaderboard];
+  if (currentTab === 'level') {
+    data.sort((a, b) => b.level - a.level || b.score - a.score);
+  }
+
+  // add bots if empty
+  if (data.length === 0) {
+    data = defaultBots();
+  }
+
+  const tbody = document.getElementById('lb-body');
+  tbody.innerHTML = '';
+
+  data.slice(0, 20).forEach((entry, i) => {
+    const tr = document.createElement('tr');
+    const isYou = highlightName && entry.name === highlightName &&
+                  entry.score === state.score;
+
+    const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
+
+    tr.innerHTML = `
+      <td class="lb-rank ${rankClass}">${i + 1}</td>
+      <td class="lb-name ${isYou ? 'lb-you' : ''}">${entry.name}${isYou ? ' ← YOU' : ''}</td>
+      <td class="lb-score">${entry.score.toLocaleString()}</td>
+      <td style="color: var(--muted)">Lvl ${entry.level}</td>
+      <td style="color: var(--accent2)">${entry.accuracy}%</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if (data.length === 0) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="5" style="text-align:center; color: var(--muted); padding: 32px;">No scores yet. Be the first!</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function defaultBots() {
+  return [
+    { name: 'HAWK', score: 28400, level: 8, accuracy: 94, combo: 7 },
+    { name: 'XENO', score: 21800, level: 6, accuracy: 89, combo: 6 },
+    { name: 'RAZE', score: 16500, level: 5, accuracy: 85, combo: 5 },
+    { name: 'NOVA', score: 12200, level: 4, accuracy: 80, combo: 4 },
+    { name: 'KRIS', score: 8900,  level: 3, accuracy: 75, combo: 3 },
+    { name: 'COLT', score: 5400,  level: 2, accuracy: 70, combo: 2 },
+  ].map(b => ({ ...b, date: 0 }));
+}
+
+// ──────────────────────────────────────────────
+//  LOCAL STATS
+// ──────────────────────────────────────────────
+async function loadLocalStats() {
+  try {
+    const r = await storage.get('bullseye-stats');
+    if (r) {
+      const s = JSON.parse(r.value);
+      document.getElementById('home-best').textContent   = s.best ? s.best.toLocaleString() : '—';
+      document.getElementById('home-games').textContent  = s.games || 0;
+      document.getElementById('home-level').textContent  = s.maxLevel || 1;
+    }
+  } catch (e) {}
+}
+
+async function saveLocalStats() {
+  try {
+    const r = await storage.get('bullseye-stats');
+    let s = r ? JSON.parse(r.value) : { best: 0, games: 0, maxLevel: 1 };
+    s.games = (s.games || 0) + 1;
+    s.best  = Math.max(s.best || 0, state.score);
+    s.maxLevel = Math.max(s.maxLevel || 1, state.level + 1);
+    await storage.set('bullseye-stats', JSON.stringify(s));
+  } catch (e) {}
+}
+
+// ──────────────────────────────────────────────
+//  KEYBOARD
+// ──────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (state.active) { endGame(); }
+    else { showScreen('home'); }
+  }
+});
+
+// ──────────────────────────────────────────────
+//  INIT
+// ──────────────────────────────────────────────
+(async () => {
+  await loadLocalStats();
+})();
+</script>
+</body>
+</html>
